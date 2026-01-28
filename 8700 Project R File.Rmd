@@ -1,0 +1,112 @@
+# ECON 8700 Class Project
+
+<https://www.realtor.com/research/data/>
+
+```{r}
+raw_data <- read.csv("~/Documents/Fall 2025/ECON 8700/project/redfin_data_10-2025.csv")
+re_data_unclean <- read.csv("~/Documents/Fall 2025/ECON 8700/project/redfin_data_10-2025.csv")
+re_data <- na.omit(subset(re_data_unclean, select=c(month_date_yyyymm, county_name, median_listing_price, average_listing_price, median_square_feet, active_listing_count, new_listing_count, median_days_on_market, price_increased_count, price_increased_share, price_reduced_count, price_reduced_share, median_listing_price_per_square_foot)))
+summary(re_data)
+```
+
+```{r}
+library(modelsummary)
+
+datasummary(
+  (`Median Listing Price` = median_listing_price) +
+  (`Average Listing Price` = average_listing_price) +
+  (`Median Square Feet` = median_square_feet) +
+  (`Active Listing Count` = active_listing_count) +
+  (`Median Days on Market` = median_days_on_market) +
+  (`New Listing Count` = new_listing_count) +
+  (`Price Increased Count` = price_increased_count) +
+  (`Price Increased Share` = price_increased_share) +
+  (`Price Reduced Count` = price_reduced_count) +
+  (`Price Reduced Share` = price_reduced_share) ~ 
+  N + Mean + SD + Min + Max,
+  data = re_data,
+  output = "default"
+)
+```
+
+```{r}
+sf_model_median <- lm(median_listing_price ~ median_square_feet, data = re_data)
+summary(sf_model_median)
+```
+
+```{r}
+sf_model_average <- lm(average_listing_price ~ median_square_feet, data = re_data)
+summary(sf_model_average)
+```
+
+```{r}
+library(ggplot2)
+ggplot(re_data, aes(x = median_square_feet, y = median_listing_price)) +
+  geom_point(alpha=0.5) +
+  labs(x="Median Square Footage", y="Median Listing Price") +
+  scale_y_continuous(labels = scales::comma) +
+  scale_x_continuous(labels = scales::comma) +
+  geom_smooth(method = "lm")
+```
+
+```{r}
+ggplot(re_data, aes(x = median_listing_price_per_square_foot, y = median_listing_price)) +
+  geom_point() +
+  geom_smooth(method = "lm")
+```
+
+```{r}
+median_model <- lm(median_listing_price ~ active_listing_count + median_days_on_market + new_listing_count + price_increased_count + price_reduced_count + median_square_feet, data = re_data)
+summary(median_model)
+```
+
+```{r}
+library(car)
+linearHypothesis(median_model, c("active_listing_count = 0", "median_days_on_market = 0", "new_listing_count = 0", "price_increased_count = 0", "price_reduced_count = 0"))
+```
+
+```{r}
+linearHypothesis(median_model, c("median_days_on_market = 0", "new_listing_count = 0"))
+```
+
+```{r}
+linearHypothesis(median_model, c("active_listing_count = 0", "median_days_on_market = 0", "new_listing_count = 0", "price_increased_count = 0", "price_reduced_count = 0", "median_square_feet = 0"))
+```
+
+```{r}
+ggplot(re_data, aes(x = median_square_feet, y = average_listing_price)) +
+  geom_point(alpha=0.5) +
+  labs(x="Median Square Footage", y="Average Listing Price") +
+  scale_y_continuous(labels = scales::comma) +
+  scale_x_continuous(labels = scales::comma) +
+  geom_smooth(method = "lm")
+```
+
+```{r}
+average_model <- lm(average_listing_price ~ active_listing_count + median_days_on_market + new_listing_count + price_increased_count + price_reduced_count + median_square_feet, data = re_data)
+summary(average_model)
+```
+
+```{r}
+linearHypothesis(average_model, c("active_listing_count = 0", "median_days_on_market = 0", "new_listing_count = 0", "price_increased_count = 0", "price_reduced_count = 0"))
+```
+
+```{r}
+linearHypothesis(average_model, c("price_increased_count = 0"))
+```
+
+```{r}
+stargazer(median_model, average_model, sf_model_median, sf_model_average, title="Results", type="text")
+```
+
+```{r}
+library(lmtest)
+bptest(median_model)
+```
+
+```{r}
+library(sandwich)
+coeftest(median_model, vcov = vcovHC(median_model, type = "HC2"))
+```
+
+
